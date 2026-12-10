@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DICTATOR GUARD — Imperial Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #04050a;
+      --bg-card: rgba(13, 17, 29, 0.82);
+      --crimson: #f43f5e;
+      --gold: #fbbf24;
+      --cyan: #38bdf8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: 'Cairo', 'Inter', system-ui, sans-serif;
+      background: var(--bg-deep);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    #bgParticles {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(244, 63, 94, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.14), transparent 44%),
+        radial-gradient(circle at 50% 92%, rgba(251, 191, 36, 0.10), transparent 46%);
+    }
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.48);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease;
+    }
+    .glass-card:active { transform: scale(0.992); }
+    .neon-border {
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      box-shadow: 0 0 28px rgba(244, 63, 94, 0.16), inset 0 0 22px rgba(56, 189, 248, 0.06);
+    }
+    .tab-panel {
+      animation: fadeSlideUp 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .tab-btn {
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.26), rgba(56, 189, 248, 0.18));
+      border-color: rgba(244, 63, 94, 0.65);
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.25);
+      transform: translateY(-1px);
+    }
+    .toast {
+      position: fixed;
+      bottom: 88px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 60;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    canvas.preview-canvas { max-width: 100%; height: auto; }
+  </style>
+</head>
+<body class="pb-24 relative">
+  <div class="ambient-glow"></div>
+  <canvas id="bgParticles"></canvas>
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-[#04050a]/85 border-b border-slate-800/80 px-4 py-3">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-600 via-amber-500 to-sky-500 p-[2px] shadow-lg shadow-rose-500/25">
+          <div class="w-full h-full rounded-[10px] bg-[#080b13] flex items-center justify-center">
+            <i data-lucide="crown" class="w-5 h-5 text-amber-400"></i>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base font-extrabold tracking-wide text-white">DICTATOR GUARD</h1>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/40">IMPERIAL</span>
+          </div>
+          <p class="text-[11px] text-sky-300/85 font-medium">Cyber Mini App • V3.0</p>
+        </div>
+      </div>
+      <div class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>متصل</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="relative z-10 max-w-xl mx-auto px-4 pt-4 space-y-4">
+    <!-- TAB 1: HOME / IMPERIAL DOSSIER -->
+    <section id="tab-home" class="tab-panel space-y-4">
+      <!-- Imperial Pass -->
+      <div class="glass-card neon-border rounded-2xl p-4 overflow-hidden relative">
+        <div class="flex items-center gap-3.5">
+          <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-500 via-amber-400 to-sky-500 p-[2px] shrink-0 shadow-lg shadow-rose-500/20">
+            <div id="userAvatarInner" class="w-full h-full rounded-[14px] bg-[#0b0f1a] flex items-center justify-center text-xl font-black text-white overflow-hidden">
+              DG
+            </div>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="userName" class="text-lg font-extrabold text-white truncate">زائر ملكي</h2>
+              <span id="premiumBadge" class="hidden px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">⭐ Premium</span>
+            </div>
+            <p id="userHandle" class="text-xs text-sky-300 font-semibold mt-0.5" dir="ltr">@dictator_user</p>
+            <div class="flex items-center gap-2 mt-2">
+              <span class="text-[11px] text-slate-400">ID:</span>
+              <code id="userIdText" class="text-xs font-mono bg-slate-900/90 text-amber-300 px-2 py-0.5 rounded-md border border-slate-700/80" dir="ltr">8336708598</code>
+              <button id="copyIdBtn" type="button" class="text-[11px] px-2.5 py-0.5 rounded-md bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 border border-sky-500/35 font-bold transition">
+                نسخ
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clearance Bar -->
+        <div class="mt-4 pt-3 border-t border-slate-800/80 space-y-2">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-slate-400 font-bold">مستوى الحماية والوصول</span>
+            <span class="text-amber-300 font-extrabold">LEVEL 99 • IMPERIAL</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-800">
+            <div class="h-full w-[92%] rounded-full bg-gradient-to-r from-rose-500 via-amber-400 to-sky-400"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+          <div class="bg-slate-900/65 rounded-xl p-2 border border-slate-800">
+            <div class="text-[10px] text-slate-400">الرتبة</div>
+            <div class="text-xs font-extrabold text-amber-400 mt-0.5">ELITE</div>
+          </div>
+          <div class="bg-slate-900/65 rounded-xl p-2 border border-slate-800">
+            <div class="text-[10px] text-slate-400">اللغة</div>
+            <div id="userLang" class="text-xs font-extrabold text-sky-300 mt-0.5 uppercase">AR</div>
+          </div>
+          <div class="bg-slate-900/65 rounded-xl p-2 border border-slate-800">
+            <div class="text-[10px] text-slate-400">أعلى سكور</div>
+            <div id="homeBestScore" class="text-xs font-extrabold text-emerald-400 mt-0.5">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Grid -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <button type="button" data-go="studio" class="glass-card rounded-2xl p-3 text-center hover:border-rose-500/50 transition group">
+          <div class="w-9 h-9 mx-auto rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center mb-2 group-hover:scale-105 transition">
+            <i data-lucide="palette" class="w-4 h-4 text-rose-400"></i>
+          </div>
+          <div class="text-xs font-extrabold text-white">الاستوديو</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">كروت HD</div>
+        </button>
+
+        <button type="button" data-go="tools" class="glass-card rounded-2xl p-3 text-center hover:border-sky-500/50 transition group">
+          <div class="w-9 h-9 mx-auto rounded-xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center mb-2 group-hover:scale-105 transition">
+            <i data-lucide="sparkles" class="w-4 h-4 text-sky-400"></i>
+          </div>
+          <div class="text-xs font-extrabold text-white">الأدوات</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">زخرفة وفحص</div>
+        </button>
+
+        <button type="button" data-go="arena" class="glass-card rounded-2xl p-3 text-center hover:border-amber-500/50 transition group">
+          <div class="w-9 h-9 mx-auto rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center mb-2 group-hover:scale-105 transition">
+            <i data-lucide="zap" class="w-4 h-4 text-amber-400"></i>
+          </div>
+          <div class="text-xs font-extrabold text-white">التحدي</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">سرعة الرد</div>
+        </button>
+      </div>
+
+      <!-- Bot Arsenal -->
+      <div class="glass-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+            <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
+            مميزات DICTATOR GUARD
+          </h3>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 font-bold">PRO</span>
+        </div>
+        <div class="space-y-2 text-xs text-slate-300">
+          <div class="flex items-center gap-2.5 bg-slate-900/65 p-2.5 rounded-xl border border-slate-800/90">
+            <span class="text-rose-400">🖼️</span>
+            <span>بطاقات ترحيب وهوية HD بتأثير اللمعان والضبابية</span>
+          </div>
+          <div class="flex items-center gap-2.5 bg-slate-900/65 p-2.5 rounded-xl border border-slate-800/90">
+            <span class="text-amber-400">🔒</span>
+            <span>نظام اشتراك إجباري ذكي ولوحة مطور شاملة</span>
+          </div>
+          <div class="flex items-center gap-2.5 bg-slate-900/65 p-2.5 rounded-xl border border-slate-800/90">
+            <span class="text-sky-400">⚡</span>
+            <span>تطبيق مصغّر تفاعلي بالاستوديو والأدوات واللعبة</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="openChannelBtn" type="button" class="py-2.5 px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-200 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            قناة المطور
+          </button>
+          <button id="addGroupBtn" type="button" class="py-2.5 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+            أضفني لمجموعتك
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PRO HD CARD STUDIO 2.0 -->
+    <section id="tab-studio" class="tab-panel hidden space-y-4">
+      <div class="glass-card neon-border rounded-2xl p-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+            <i data-lucide="wand-2" class="w-4 h-4 text-rose-400"></i>
+            استوديو البطاقات 2.0
+          </h2>
+          <span class="text-[11px] text-amber-300 font-bold">1200×650 HD</span>
+        </div>
+
+        <div class="rounded-xl overflow-hidden border border-slate-700/80 bg-[#04050a] shadow-inner">
+          <canvas id="studioCanvas" width="1200" height="650" class="preview-canvas w-full block"></canvas>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">الثيم (Theme)</label>
+            <div class="grid grid-cols-5 gap-1.5" id="themeSelector">
+              <button type="button" data-theme="crimson" class="theme-chip py-2 px-1 rounded-xl text-[10px] font-extrabold border border-rose-500 bg-rose-500/25 text-rose-200 transition">Crimson</button>
+              <button type="button" data-theme="gold" class="theme-chip py-2 px-1 rounded-xl text-[10px] font-extrabold border border-slate-700 bg-slate-900/70 text-amber-300 transition">Gold</button>
+              <button type="button" data-theme="ice" class="theme-chip py-2 px-1 rounded-xl text-[10px] font-extrabold border border-slate-700 bg-slate-900/70 text-sky-300 transition">Ice</button>
+              <button type="button" data-theme="emerald" class="theme-chip py-2 px-1 rounded-xl text-[10px] font-extrabold border border-slate-700 bg-slate-900/70 text-emerald-300 transition">Matrix</button>
+              <button type="button" data-theme="violet" class="theme-chip py-2 px-1 rounded-xl text-[10px] font-extrabold border border-slate-700 bg-slate-900/70 text-purple-300 transition">Phantom</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="cardNameInput" class="block text-xs font-bold text-slate-300 mb-1">الاسم على البطاقة</label>
+              <input id="cardNameInput" type="text" maxlength="24" placeholder="DICTATOR ELITE" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-500" />
+            </div>
+            <div>
+              <label for="cardTitleInput" class="block text-xs font-bold text-slate-300 mb-1">اللقب / الرتبة</label>
+              <input id="cardTitleInput" type="text" maxlength="32" value="IMPERIAL COMMANDER" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="flex items-center justify-between bg-slate-900/65 px-3 py-2 rounded-xl border border-slate-800 cursor-pointer">
+              <span class="text-xs font-bold text-slate-300">شبكة HUD والنجوم</span>
+              <input id="hudToggle" type="checkbox" checked class="w-4 h-4 accent-rose-500 cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-center gap-1.5 bg-slate-900/65 px-3 py-2 rounded-xl border border-slate-800 cursor-pointer hover:border-sky-500/50 transition">
+              <i data-lucide="image-plus" class="w-4 h-4 text-sky-400"></i>
+              <span class="text-xs font-bold text-sky-200">رفع صورة للبطاقة</span>
+              <input id="avatarUploadInput" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="downloadCardBtn" type="button" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-rose-600 to-rose-500 hover:opacity-95 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-lg shadow-rose-600/25 transition">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              حفظ الصورة PNG
+            </button>
+            <button id="sendCardBotBtn" type="button" class="py-2.5 px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-200 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              إرسال للبوت
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: POWER TOOLS HUB -->
+    <section id="tab-tools" class="tab-panel hidden space-y-4">
+      <!-- Fancy Text Styler -->
+      <div class="glass-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+            <i data-lucide="type" class="w-4 h-4 text-rose-400"></i>
+            مزخرف الأسماء + نص الرعب
+          </h3>
+          <button id="glitchBtn" type="button" class="px-2.5 py-1 rounded-lg bg-purple-500/20 border border-purple-500/40 text-purple-200 text-[11px] font-bold">توليد رعب 🔥</button>
+        </div>
+        <input id="fancyInput" type="text" placeholder="اكتب اسمك بالعربي أو الإنجليزي..." class="w-full px-3 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-500" />
+        <div id="fancyResults" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- Password Generator -->
+      <div class="glass-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+            <i data-lucide="key-round" class="w-4 h-4 text-amber-400"></i>
+            مولّد كلمات السر القوية
+          </h3>
+          <span id="pwLenLabel" class="text-xs font-bold text-amber-300">16 حرف</span>
+        </div>
+        <input id="pwLenRange" type="range" min="8" max="32" value="16" class="w-full accent-amber-400 cursor-pointer" />
+        <div class="flex items-center gap-2">
+          <code id="pwOutput" class="flex-1 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-emerald-300 truncate" dir="ltr"></code>
+          <button id="pwCopyBtn" type="button" class="px-3 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-xs font-extrabold">نسخ</button>
+          <button id="pwGenBtn" type="button" class="px-3 py-2.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-200 text-xs font-extrabold">توليد</button>
+        </div>
+      </div>
+
+      <!-- Telegram ID Analyzer -->
+      <div class="glass-card rounded-2xl p-4 space-y-3">
+        <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+          <i data-lucide="scan-search" class="w-4 h-4 text-sky-400"></i>
+          محلل آيدي تليجرام (Account Era)
+        </h3>
+        <div class="flex gap-2">
+          <input id="idAnalyzeInput" type="number" placeholder="أدخل الآيدي مثلاً 8336708598" class="flex-1 px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" dir="ltr" />
+          <button id="idAnalyzeBtn" type="button" class="px-4 py-2 rounded-xl bg-sky-500/25 border border-sky-500/45 text-sky-200 text-xs font-extrabold">فحص</button>
+        </div>
+        <div id="idAnalyzeResult" class="hidden bg-slate-900/75 rounded-xl p-3 border border-slate-800 text-xs space-y-1.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CYBER REFLEX ARENA -->
+    <section id="tab-arena" class="tab-panel hidden space-y-4">
+      <div class="glass-card neon-border rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+            <i data-lucide="zap" class="w-4 h-4 text-amber-400"></i>
+            تحدي سرعة النيون (15 ثانية)
+          </h2>
+          <span class="text-xs font-extrabold text-amber-300">أعلى رقم: <span id="arenaBest">0</span></span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-center">
+          <div class="bg-slate-900/75 rounded-xl p-2 border border-slate-800">
+            <div class="text-[10px] text-slate-400">النقاط</div>
+            <div id="arenaScore" class="text-lg font-black text-rose-400">0</div>
+          </div>
+          <div class="bg-slate-900/75 rounded-xl p-2 border border-slate-800">
+            <div class="text-[10px] text-slate-400">الوقت المتبقي</div>
+            <div id="arenaTime" class="text-lg font-black text-sky-300">15s</div>
+          </div>
+        </div>
+
+        <div id="arenaStage" class="relative w-full h-64 rounded-2xl bg-[#050811] border border-slate-800 overflow-hidden select-none">
+          <div id="arenaOverlay" class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#04050a]/80 z-10 p-4 text-center">
+            <p id="arenaMsg" class="text-xs text-slate-300 font-bold">اضغط على الهدف المضيء بأقصى سرعة خلال 15 ثانية!</p>
+            <button id="arenaStartBtn" type="button" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-amber-500 text-white text-xs font-extrabold shadow-lg shadow-rose-500/25">
+              ابدأ التحدي ⚡
+            </button>
+          </div>
+          <button id="arenaTarget" type="button" class="hidden absolute w-12 h-12 rounded-full bg-gradient-to-br from-rose-500 to-amber-400 border-2 border-white shadow-[0_0_24px_rgba(244,63,94,0.9)] flex items-center justify-center text-white font-black text-sm transition-transform active:scale-90">
+            ⚡
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="toast px-4 py-2 rounded-full bg-slate-900/95 border border-rose-500/50 text-xs font-bold text-white shadow-xl">
+    تم النسخ بنجاح
+  </div>
+
+  <!-- Bottom Nav (4 Tabs) -->
+  <nav class="fixed bottom-0 inset-x-0 z-50 bg-[#060810]/95 backdrop-blur-xl border-t border-slate-800/90 px-2.5 py-2">
+    <div class="max-w-xl mx-auto grid grid-cols-4 gap-1.5">
+      <button type="button" data-tab="home" class="tab-btn active py-2 rounded-xl border border-transparent flex flex-col items-center gap-1 text-[11px] font-extrabold text-slate-300">
+        <i data-lucide="home" class="w-4 h-4"></i>
+        <span>الرئيسية</span>
+      </button>
+      <button type="button" data-tab="studio" class="tab-btn py-2 rounded-xl border border-transparent flex flex-col items-center gap-1 text-[11px] font-extrabold text-slate-400">
+        <i data-lucide="palette" class="w-4 h-4"></i>
+        <span>الاستوديو</span>
+      </button>
+      <button type="button" data-tab="tools" class="tab-btn py-2 rounded-xl border border-transparent flex flex-col items-center gap-1 text-[11px] font-extrabold text-slate-400">
+        <i data-lucide="cpu" class="w-4 h-4"></i>
+        <span>الأدوات</span>
+      </button>
+      <button type="button" data-tab="arena" class="tab-btn py-2 rounded-xl border border-transparent flex flex-col items-center gap-1 text-[11px] font-extrabold text-slate-400">
+        <i data-lucide="zap" class="w-4 h-4"></i>
+        <span>التحدي</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    function haptic(style = "light") {
+      try {
+        if (tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred) {
+          tg.HapticFeedback.impactOccurred(style);
+        }
+      } catch (_) {}
+    }
+
+    if (tg) {
+      try {
+        tg.ready();
+        tg.expand();
+        if (tg.setHeaderColor) tg.setHeaderColor("#04050a");
+        if (tg.setBackgroundColor) tg.setBackgroundColor("#04050a");
+      } catch (_) {}
+    }
+
+    // Animated Cyber Starfield Background
+    (function initStars() {
+      const c = document.getElementById("bgParticles");
+      const ctx = c.getContext("2d");
+      let w = 0, h = 0, stars = [];
+      function resize() {
+        w = c.width = window.innerWidth;
+        h = c.height = window.innerHeight;
+        stars = Array.from({ length: 55 }, () => ({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: Math.random() * 1.6 + 0.4,
+          v: Math.random() * 0.35 + 0.12,
+          a: Math.random() * 0.6 + 0.2
+        }));
+      }
+      function tick() {
+        ctx.clearRect(0, 0, w, h);
+        for (const s of stars) {
+          s.y -= s.v;
+          if (s.y < -4) { s.y = h + 4; s.x = Math.random() * w; }
+          ctx.fillStyle = `rgba(226, 232, 240, ${s.a})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        requestAnimationFrame(tick);
+      }
+      window.addEventListener("resize", resize);
+      resize();
+      tick();
+    })();
+
+    const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {
+      id: 8336708598,
+      first_name: "DICTATOR",
+      last_name: "ELITE",
+      username: "dictator_user",
+      language_code: "ar",
+      is_premium: true
+    };
+
+    const fullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ") || "Member";
+    const userHandle = tgUser.username ? `@${tgUser.username}` : "بدون يوزر";
+    const initials = fullName.trim().slice(0, 2).toUpperCase();
+
+    document.getElementById("userName").textContent = fullName;
+    document.getElementById("userHandle").textContent = userHandle;
+    document.getElementById("userIdText").textContent = String(tgUser.id);
+    document.getElementById("userLang").textContent = (tgUser.language_code || "ar").toUpperCase();
+    document.getElementById("userAvatarInner").textContent = initials;
+    document.getElementById("cardNameInput").value = fullName.slice(0, 22);
+
+    if (tgUser.is_premium) document.getElementById("premiumBadge").classList.remove("hidden");
+    if (tgUser.photo_url) {
+      const img = document.createElement("img");
+      img.src = tgUser.photo_url;
+      img.alt = fullName;
+      img.className = "w-full h-full object-cover";
+      const wrap = document.getElementById("userAvatarInner");
+      wrap.textContent = "";
+      wrap.appendChild(img);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function copyText(text) {
+      haptic("light");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast("تم النسخ بنجاح ✓")).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); showToast("تم النسخ بنجاح ✓"); } catch (_) {}
+      document.body.removeChild(ta);
+    }
+
+    document.getElementById("copyIdBtn").addEventListener("click", () => copyText(String(tgUser.id)));
+
+    function switchTab(tabName) {
+      haptic("light");
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById(`tab-${tabName}`).classList.remove("hidden");
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        const active = b.dataset.tab === tabName;
+        b.classList.toggle("active", active);
+        b.classList.toggle("text-slate-400", !active);
+      });
+      if (tabName === "studio") drawStudioCard();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+    document.querySelectorAll("[data-go]").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.go)));
+
+    document.getElementById("openChannelBtn").addEventListener("click", () => {
+      haptic("medium");
+      const url = "https://t.me/image_00";
+      if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
+      else window.open(url, "_blank");
+    });
+
+    document.getElementById("addGroupBtn").addEventListener("click", () => {
+      haptic("medium");
+      const botUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.receiver && tg.initDataUnsafe.receiver.username) || "";
+      const url = botUser ? `https://t.me/${botUser}?startgroup=true` : "https://t.me/image_00";
+      if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
+      else window.open(url, "_blank");
+    });
+
+    // Studio 2.0
+    const THEMES = {
+      crimson: { bg: "#0a060c", pri: "#dc2644", sec: "#38bdf8", text: "#fecdd3" },
+      gold:    { bg: "#0c0a06", pri: "#fbbf24", sec: "#f59e0b", text: "#fef3c7" },
+      ice:     { bg: "#060c12", pri: "#38bdf8", sec: "#818cf8", text: "#e0f2fe" },
+      emerald: { bg: "#050d0a", pri: "#10b981", sec: "#34d399", text: "#d1fae5" },
+      violet:  { bg: "#090612", pri: "#a855f7", sec: "#ec4899", text: "#f3e8ff" }
+    };
+    let currentTheme = "crimson";
+    let uploadedAvatarImg = null;
+
+    function drawStudioCard() {
+      const canvas = document.getElementById("studioCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      const t = THEMES[currentTheme] || THEMES.crimson;
+      const showHud = document.getElementById("hudToggle").checked;
+      const nameVal = (document.getElementById("cardNameInput").value || fullName).trim().toUpperCase();
+      const titleVal = (document.getElementById("cardTitleInput").value || "IMPERIAL COMMANDER").trim().toUpperCase();
+
+      ctx.fillStyle = t.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      if (showHud) {
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+        ctx.lineWidth = 1;
+        for (let x = 0; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+        for (let y = 0; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+      }
+
+      const grad = ctx.createRadialGradient(940, 240, 20, 940, 240, 340);
+      grad.addColorStop(0, t.pri + "60");
+      grad.addColorStop(1, "transparent");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      const grad2 = ctx.createRadialGradient(220, 500, 20, 220, 500, 280);
+      grad2.addColorStop(0, t.sec + "38");
+      grad2.addColorStop(1, "transparent");
+      ctx.fillStyle = grad2;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = t.pri;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(24, 24, W - 48, H - 48, 30);
+      ctx.stroke();
+
+      if (showHud) {
+        ctx.strokeStyle = t.sec;
+        ctx.lineWidth = 5;
+        const m = 44, l = 34;
+        [[m, m + l, m, m, m + l, m], [W - m - l, m, W - m, m, W - m, m + l],
+         [m, H - m - l, m, H - m, m + l, H - m], [W - m - l, H - m, W - m, H - m, W - m, H - m - l]].forEach(p => {
+          ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[2], p[3]); ctx.lineTo(p[4], p[5]); ctx.stroke();
+        });
+      }
+
+      ctx.fillStyle = "rgba(18, 22, 34, 0.9)";
+      ctx.strokeStyle = t.pri;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(72, 74, 300, 44, 22);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = t.text;
+      ctx.font = "bold 20px Inter, sans-serif";
+      ctx.fillText("DICTATOR STUDIO", 118, 103);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 54px Inter, sans-serif";
+      ctx.fillText(nameVal.slice(0, 20), 72, 270);
+
+      ctx.fillStyle = t.sec;
+      ctx.font = "bold 28px Inter, sans-serif";
+      ctx.fillText(titleVal.slice(0, 30), 72, 330);
+
+      ctx.fillStyle = "rgba(148, 163, 184, 0.92)";
+      ctx.font = "bold 21px monospace";
+      ctx.fillText(`UID // ${tgUser.id}`, 72, 415);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(955, 295, 132, 0, Math.PI * 2);
+      ctx.fillStyle = "#0e1320";
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = t.pri;
+      ctx.stroke();
+
+      if (uploadedAvatarImg) {
+        ctx.clip();
+        const size = 264;
+        ctx.drawImage(uploadedAvatarImg, 955 - 132, 295 - 132, size, size);
+      } else {
+        ctx.fillStyle = t.text;
+        ctx.font = "900 72px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(initials, 955, 320);
+      }
+      ctx.restore();
+
+      ctx.fillStyle = "rgba(148, 163, 184, 0.8)";
+      ctx.font = "bold 17px Inter, sans-serif";
+      ctx.fillText("DICTATOR GUARD • IMPERIAL MINI APP", 72, H - 62);
+    }
+
+    document.querySelectorAll(".theme-chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        haptic("light");
+        currentTheme = chip.dataset.theme;
+        document.querySelectorAll(".theme-chip").forEach(c => {
+          const active = c === chip;
+          c.classList.toggle("border-rose-500", active);
+          c.classList.toggle("bg-rose-500/25", active);
+          c.classList.toggle("border-slate-700", !active);
+          c.classList.toggle("bg-slate-900/70", !active);
+        });
+        drawStudioCard();
+      });
+    });
+
+    document.getElementById("avatarUploadInput").addEventListener("change", e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          uploadedAvatarImg = img;
+          drawStudioCard();
+          showToast("تم إضافة صورتك على البطاقة ✓");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("cardNameInput").addEventListener("input", drawStudioCard);
+    document.getElementById("cardTitleInput").addEventListener("input", drawStudioCard);
+    document.getElementById("hudToggle").addEventListener("change", drawStudioCard);
+
+    document.getElementById("downloadCardBtn").addEventListener("click", () => {
+      haptic("medium");
+      const link = document.createElement("a");
+      link.download = `dictator_card_${tgUser.id}.png`;
+      link.href = document.getElementById("studioCanvas").toDataURL("image/png");
+      link.click();
+      showToast("تم تجهيز الصورة للتحميل ✓");
+    });
+
+    document.getElementById("sendCardBotBtn").addEventListener("click", () => {
+      haptic("medium");
+      const payload = JSON.stringify({
+        action: "studio_card",
+        theme: (currentTheme === "crimson" || currentTheme === "gold" || currentTheme === "ice") ? currentTheme : "crimson",
+        title: document.getElementById("cardTitleInput").value.trim() || "IMPERIAL COMMANDER"
+      });
+      if (tg && tg.sendData) {
+        try {
+          tg.sendData(payload);
+          showToast("تم إرسال الطلب للبوت ✓");
+          return;
+        } catch (_) {}
+      }
+      showToast("استخدم زر حفظ الصورة PNG أو افتح من لوحة البوت");
+    });
+
+    // Fancy Text + Glitch
+    const FANCY_TEMPLATES = [
+      t => `꧁༒☬ ${t} ☬༒꧂`,
+      t => `♛『 ${t} 』♛`,
+      t => `⚡ 𖤍 ${t} 𖤍 ⚡`,
+      t => `★彡 ${t} 彡★`,
+      t => `𓆩 ${t} 𓆪`,
+      t => `༺ ${t} ༻`,
+      t => `•——[ ${t} ]——•`,
+      t => `『⚜️ ${t} ⚜️』`,
+      t => `☠️ ⫷ ${t} ⫸ ☠️`
+    ];
+
+    function makeGlitch(text) {
+      const marks = ["\u030d", "\u030e", "\u0304", "\u0305", "\u033f", "\u0311", "\u0306", "\u0310", "\u0352", "\u0357", "\u0351", "\u0307", "\u0308", "\u030a", "\u0342", "\u0343"];
+      return text.split("").map(ch => ch + marks[Math.floor(Math.random() * marks.length)] + marks[Math.floor(Math.random() * marks.length)]).join("");
+    }
+
+    function renderFancy(text, withGlitch = false) {
+      const val = (text || "DICTATOR").trim();
+      const box = document.getElementById("fancyResults");
+      box.innerHTML = "";
+      const list = FANCY_TEMPLATES.map(fn => fn(val));
+      if (withGlitch) list.unshift(`🩸 ${makeGlitch(val)} 🩸`);
+      list.forEach(styled => {
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between gap-2 bg-slate-900/80 px-3 py-2 rounded-xl border border-slate-800";
+        const span = document.createElement("span");
+        span.className = "text-xs font-bold text-slate-100 truncate";
+        span.textContent = styled;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 text-[11px] font-bold shrink-0";
+        btn.textContent = "نسخ";
+        btn.addEventListener("click", () => copyText(styled));
+        row.append(span, btn);
+        box.appendChild(row);
+      });
+    }
+    document.getElementById("fancyInput").addEventListener("input", e => renderFancy(e.target.value));
+    document.getElementById("glitchBtn").addEventListener("click", () => {
+      haptic("medium");
+      renderFancy(document.getElementById("fancyInput").value || fullName, true);
+    });
+    renderFancy(fullName);
+
+    // Password Generator
+    function generatePassword() {
+      const len = Number(document.getElementById("pwLenRange").value);
+      document.getElementById("pwLenLabel").textContent = `${len} حرف`;
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*_-";
+      let out = "";
+      for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      document.getElementById("pwOutput").textContent = out;
+    }
+    document.getElementById("pwLenRange").addEventListener("input", generatePassword);
+    document.getElementById("pwGenBtn").addEventListener("click", () => { haptic("light"); generatePassword(); });
+    document.getElementById("pwCopyBtn").addEventListener("click", () => copyText(document.getElementById("pwOutput").textContent));
+    generatePassword();
+
+    // ID Analyzer
+    function analyzeId() {
+      haptic("light");
+      const raw = Number(document.getElementById("idAnalyzeInput").value);
+      const box = document.getElementById("idAnalyzeResult");
+      if (!raw || raw <= 0) { showToast("أدخل آيدي صحيح أولاً"); return; }
+      let era = "2024 – 2026 (حساب حديث)";
+      if (raw < 100_000_000) era = "2013 – 2015 (حساب قديم جداً / أسطوري)";
+      else if (raw < 500_000_000) era = "2016 – 2018 (حساب قديم)";
+      else if (raw < 1_500_000_000) era = "2019 – 2021 (حساب متوسط)";
+      else if (raw < 5_500_000_000) era = "2022 – 2023 (حساب شائع)";
+
+      box.innerHTML = "";
+      const p1 = document.createElement("div");
+      p1.innerHTML = `<span class="text-slate-400">التاريخ التقريبي:</span> <strong class="text-amber-300">${era}</strong>`;
+      const p2 = document.createElement("div");
+      p2.innerHTML = `<span class="text-slate-400">رابط المنشن:</span> <code class="text-sky-300" dir="ltr">tg://user?id=${raw}</code>`;
+      box.append(p1, p2);
+      box.classList.remove("hidden");
+    }
+    document.getElementById("idAnalyzeBtn").addEventListener("click", analyzeId);
+
+    // Cyber Reflex Arena
+    let bestScore = 0;
+    try { bestScore = Number(localStorage.getItem("dg_best_score") || "0"); } catch (_) {}
+    document.getElementById("arenaBest").textContent = String(bestScore);
+    document.getElementById("homeBestScore").textContent = String(bestScore);
+
+    let arenaScore = 0, arenaLeft = 15, arenaTimer = null;
+    const arenaStage = document.getElementById("arenaStage");
+    const arenaTarget = document.getElementById("arenaTarget");
+    const arenaOverlay = document.getElementById("arenaOverlay");
+
+    function moveTarget() {
+      const maxX = Math.max(20, arenaStage.clientWidth - 60);
+      const maxY = Math.max(20, arenaStage.clientHeight - 60);
+      arenaTarget.style.left = `${Math.floor(Math.random() * maxX)}px`;
+      arenaTarget.style.top = `${Math.floor(Math.random() * maxY)}px`;
+    }
+
+    document.getElementById("arenaStartBtn").addEventListener("click", () => {
+      haptic("medium");
+      clearInterval(arenaTimer);
+      arenaScore = 0;
+      arenaLeft = 15;
+      document.getElementById("arenaScore").textContent = "0";
+      document.getElementById("arenaTime").textContent = "15s";
+      arenaOverlay.classList.add("hidden");
+      arenaTarget.classList.remove("hidden");
+      moveTarget();
+
+      arenaTimer = setInterval(() => {
+        arenaLeft -= 1;
+        document.getElementById("arenaTime").textContent = `${arenaLeft}s`;
+        if (arenaLeft <= 0) {
+          clearInterval(arenaTimer);
+          arenaTarget.classList.add("hidden");
+          arenaOverlay.classList.remove("hidden");
+          if (arenaScore > bestScore) {
+            bestScore = arenaScore;
+            try { localStorage.setItem("dg_best_score", String(bestScore)); } catch (_) {}
+            document.getElementById("arenaBest").textContent = String(bestScore);
+            document.getElementById("homeBestScore").textContent = String(bestScore);
+            document.getElementById("arenaMsg").textContent = `رقم قياسي جديد! جمعت ${arenaScore} نقطة 🔥`;
+          } else {
+            document.getElementById("arenaMsg").textContent = `انتهى الوقت! نتيجتك: ${arenaScore} نقطة`;
+          }
+        }
+      }, 1000);
+    });
+
+    arenaTarget.addEventListener("click", () => {
+      haptic("light");
+      arenaScore += 1;
+      document.getElementById("arenaScore").textContent = String(arenaScore);
+      moveTarget();
+    });
+
+    if (window.lucide) window.lucide.createIcons();
+    drawStudioCard();
+  </script>
+</body>
+</html>
